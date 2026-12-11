@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" font-family="Noto Sans CJK KR, Noto Sans KR, sans-serif" font-size="15">
+  <rect width="1200" height="820" fill="#F4F2EC"/>
+  <text x="40" y="44" font-size="24" font-weight="700" fill="#1E1E1C">전자잉크 타자기 시제품 배선도 (블록)</text>
+  <text x="40" y="70" fill="#6B6A66">자세한 핀 번호와 회로는 pinout.md</text>
+
+  <!-- ESP32 -->
+  <rect x="470" y="300" width="260" height="220" rx="10" fill="#1E1E1C"/>
+  <text x="600" y="345" text-anchor="middle" fill="#F4F2EC" font-size="20" font-weight="700">ESP32-S3</text>
+  <text x="600" y="370" text-anchor="middle" fill="#BDBDB7">DevKitC-1 N16R8</text>
+  <text x="600" y="410" text-anchor="middle" fill="#BDBDB7">USB 5V 2A 전원</text>
+
+  <!-- 화면 판 -->
+  <rect x="420" y="100" width="360" height="120" rx="10" fill="#FFFFFF" stroke="#1E1E1C" stroke-width="2"/>
+  <text x="600" y="130" text-anchor="middle" font-weight="700">화면 판 (떼어 냄)</text>
+  <text x="600" y="155" text-anchor="middle">7.8" 패널 + IT8951 보드 (SPI)</text>
+  <text x="600" y="180" text-anchor="middle" fill="#6B6A66">1872×1404, VCOM은 패널 스티커 값</text>
+  <rect x="520" y="232" width="160" height="34" rx="6" fill="#D6D6D2" stroke="#1E1E1C"/>
+  <text x="600" y="254" text-anchor="middle">포고핀 8개</text>
+  <line x1="600" y1="220" x2="600" y2="232" stroke="#1E1E1C" stroke-width="3"/>
+  <line x1="600" y1="266" x2="600" y2="300" stroke="#2F5D9B" stroke-width="3"/>
+  <text x="612" y="290" fill="#2F5D9B">SCK 12 · MOSI 11 · MISO 13 · CS 10 · HRDY 9 · RST 8</text>
+
+  <!-- SD -->
+  <rect x="120" y="150" width="230" height="80" rx="10" fill="#FFFFFF" stroke="#1E1E1C" stroke-width="2"/>
+  <text x="235" y="182" text-anchor="middle" font-weight="700">microSD</text>
+  <text x="235" y="207" text-anchor="middle" fill="#6B6A66">원고·설정·font.bin</text>
+  <path d="M350 190 H390 V340 H470" fill="none" stroke="#2F5D9B" stroke-width="3"/>
+  <text x="235" y="254" text-anchor="middle" fill="#2F5D9B">화면과 SPI 공유 + CS 14</text>
+
+  <!-- I2C 묶음 -->
+  <rect x="80" y="330" width="270" height="80" rx="10" fill="#FFFFFF" stroke="#1E1E1C" stroke-width="2"/>
+  <text x="215" y="362" text-anchor="middle" font-weight="700">DS3231 시계</text>
+  <text x="215" y="387" text-anchor="middle" fill="#6B6A66">0x68 · 코인 전지</text>
+  <rect x="80" y="440" width="270" height="110" rx="10" fill="#FFFFFF" stroke="#1E1E1C" stroke-width="2"/>
+  <text x="215" y="472" text-anchor="middle" font-weight="700">MCP23017 × 2</text>
+  <text x="215" y="497" text-anchor="middle" fill="#6B6A66">0x20 열 14개 · 0x21 행 5개</text>
+  <text x="215" y="522" text-anchor="middle" fill="#6B6A66">I2C 400kHz</text>
+  <path d="M350 370 H410 V420 H470" fill="none" stroke="#C26A1B" stroke-width="3"/>
+  <path d="M350 495 H410 V430" fill="none" stroke="#C26A1B" stroke-width="3"/>
+  <text x="418" y="458" fill="#C26A1B">SDA 4</text>
+  <text x="418" y="478" fill="#C26A1B">SCL 5</text>
+
+  <rect x="80" y="590" width="270" height="110" rx="10" fill="#FFFFFF" stroke="#1E1E1C" stroke-width="2"/>
+  <text x="215" y="622" text-anchor="middle" font-weight="700">키 매트릭스 5×14</text>
+  <text x="215" y="647" text-anchor="middle" fill="#6B6A66">키 60개 + 1N4148 다이오드</text>
+  <text x="215" y="672" text-anchor="middle" fill="#6B6A66">열(애노드) → 행(캐소드)</text>
+  <line x1="215" y1="550" x2="215" y2="590" stroke="#1E1E1C" stroke-width="3"/>
+
+  <!-- 입력 -->
+  <rect x="470" y="580" width="260" height="140" rx="10" fill="#FFFFFF" stroke="#1E1E1C" stroke-width="2"/>
+  <text x="600" y="612" text-anchor="middle" font-weight="700">몸체 스위치·센서</text>
+  <text x="600" y="640" text-anchor="middle">캐리지 레버 홀 센서 → 7</text>
+  <text x="600" y="665" text-anchor="middle">리본 셀렉터 → 1 (초고), 2 (보관)</text>
+  <text x="600" y="690" text-anchor="middle">벨 덮개 리드 스위치 → 18</text>
+  <line x1="600" y1="520" x2="600" y2="580" stroke="#3B7D4F" stroke-width="3"/>
+  <text x="612" y="556" fill="#3B7D4F">내부 풀업, LOW = 동작</text>
+
+  <!-- 솔레노이드 -->
+  <rect x="850" y="300" width="290" height="220" rx="10" fill="#FFFFFF" stroke="#1E1E1C" stroke-width="2"/>
+  <text x="995" y="332" text-anchor="middle" font-weight="700">솔레노이드 구동 × 3</text>
+  <text x="995" y="357" text-anchor="middle" fill="#6B6A66">로직 레벨 MOSFET + 1N5819 + 10kΩ</text>
+  <text x="995" y="395" text-anchor="middle">15 → 벨 해머</text>
+  <text x="995" y="420" text-anchor="middle">16 → TRIP 카운터</text>
+  <text x="995" y="445" text-anchor="middle">17 → ODO 카운터</text>
+  <text x="995" y="485" text-anchor="middle" fill="#B0352B">한 번에 하나만 (1.1A)</text>
+  <line x1="730" y1="410" x2="850" y2="410" stroke="#B0352B" stroke-width="3"/>
+
+  <rect x="850" y="580" width="290" height="80" rx="10" fill="#FFFFFF" stroke="#1E1E1C" stroke-width="2"/>
+  <text x="995" y="612" text-anchor="middle" font-weight="700">5V 레일</text>
+  <text x="995" y="637" text-anchor="middle" fill="#6B6A66">1000µF 콘덴서를 솔레노이드 가까이</text>
+  <line x1="995" y1="520" x2="995" y2="580" stroke="#B0352B" stroke-width="3"/>
+
+  <text x="40" y="790" fill="#6B6A66">선 색: 파랑 SPI · 주황 I2C · 초록 입력 · 빨강 솔레노이드/전원</text>
+</svg>

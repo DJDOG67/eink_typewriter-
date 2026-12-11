@@ -1,0 +1,7 @@
+build/
+manuscripts/
+state.json
+window.ini
+fonts/*.otf
+fonts/LICENSE.txt
+.superpowers/

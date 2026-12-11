@@ -1,0 +1,14 @@
+# Wokwi 시뮬레이션 설정 — VS Code에서 firmware 폴더를 열고 F1 → "Wokwi: Start Simulator"
+# 먼저 PlatformIO에서 wokwi 환경을 빌드한다 (pio run -e wokwi)
+[wokwi]
+version = 1
+firmware = '.pio/build/wokwi/firmware.bin'
+elf = '.pio/build/wokwi/firmware.elf'
+
+[[chip]]
+name = 'it8951'
+binary = 'wokwi/chips/it8951.chip.wasm'
+
+[[chip]]
+name = 'mcp23017'
+binary = 'wokwi/chips/mcp23017.chip.wasm'

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(eink_typewriter CXX)
+project(eink_typewriter C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -87,6 +87,20 @@ else()
   target_compile_options(eink_fw_tests PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME eink_fw_tests COMMAND eink_fw_tests)
+
+# Wokwi 가짜 칩을 PC에서 시험 (chip_init 이름을 바꿔 두 칩을 한 실행 파일에)
+add_library(wokwi_chips STATIC
+  ${CMAKE_SOURCE_DIR}/firmware/wokwi/chips/it8951.chip.c
+  ${CMAKE_SOURCE_DIR}/firmware/wokwi/chips/mcp23017.chip.c)
+set_source_files_properties(${CMAKE_SOURCE_DIR}/firmware/wokwi/chips/it8951.chip.c PROPERTIES COMPILE_DEFINITIONS "chip_init=it8951_chip_init")
+set_source_files_properties(${CMAKE_SOURCE_DIR}/firmware/wokwi/chips/mcp23017.chip.c PROPERTIES COMPILE_DEFINITIONS "chip_init=mcp23017_chip_init")
+set_target_properties(wokwi_chips PROPERTIES C_STANDARD 11 C_EXTENSIONS OFF)
+if(NOT MSVC)
+  target_compile_options(wokwi_chips PRIVATE -w)
+endif()
+target_sources(eink_fw_tests PRIVATE ${CMAKE_SOURCE_DIR}/tests/wokwi_mock.cpp)
+target_include_directories(eink_fw_tests PRIVATE ${CMAKE_SOURCE_DIR})
+target_link_libraries(eink_fw_tests PRIVATE wokwi_chips)
 
 # ---------------------------------------------------------------- PC 시뮬레이터
 if(EINK_BUILD_PC)

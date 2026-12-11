@@ -1,0 +1,10 @@
+{
+  "name": "IT8951 e-Paper",
+  "author": "eink_typewriter",
+  "pins": ["SCK", "MOSI", "MISO", "CS", "HRDY", "RST", "VCC", "GND"],
+  "attributes": [],
+  "controls": [
+    { "id": "inserted", "label": "화면 판 꽂힘 (0/1)", "type": "range", "min": 0, "max": 1, "step": 1 }
+  ],
+  "display": { "width": 936, "height": 702 }
+}

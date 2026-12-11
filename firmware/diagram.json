@@ -1,0 +1,548 @@
+{
+  "version": 1,
+  "author": "eink_typewriter",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-s3-devkitc-1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {
+        "flashSize": "16",
+        "psramSize": "8",
+        "psramType": "octal"
+      }
+    },
+    {
+      "type": "chip-it8951",
+      "id": "epd",
+      "top": -280,
+      "left": 300,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-microsd-card",
+      "id": "sd",
+      "top": -100,
+      "left": -260,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-ds1307",
+      "id": "rtc",
+      "top": 250,
+      "left": -260,
+      "attrs": {}
+    },
+    {
+      "type": "chip-mcp23017",
+      "id": "keys_cols",
+      "top": 200,
+      "left": 300,
+      "attrs": {
+        "address": "32"
+      }
+    },
+    {
+      "type": "chip-mcp23017",
+      "id": "keys_rows",
+      "top": 350,
+      "left": 300,
+      "attrs": {
+        "address": "33"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "lever",
+      "top": -60,
+      "left": 200,
+      "attrs": {
+        "color": "black",
+        "label": "레버 (캐리지)"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "sel_draft",
+      "top": 20,
+      "left": 200,
+      "attrs": {
+        "label": "셀렉터 A: 초고"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "sel_archive",
+      "top": 70,
+      "left": 200,
+      "attrs": {
+        "label": "셀렉터 B: 보관"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "cover",
+      "top": 120,
+      "left": 200,
+      "attrs": {
+        "label": "벨 덮개"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_bell",
+      "top": -200,
+      "left": -120,
+      "attrs": {
+        "color": "yellow",
+        "label": "벨"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_trip",
+      "top": -200,
+      "left": -80,
+      "attrs": {
+        "color": "red",
+        "label": "TRIP"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_odo",
+      "top": -200,
+      "left": -40,
+      "attrs": {
+        "color": "green",
+        "label": "ODO"
+      }
+    },
+    {
+      "type": "wokwi-logic-analyzer",
+      "id": "logic",
+      "top": -300,
+      "left": -200,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "key_r",
+      "top": 520,
+      "left": 40,
+      "attrs": {
+        "color": "white",
+        "label": "r"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "key_k",
+      "top": 520,
+      "left": 130,
+      "attrs": {
+        "color": "white",
+        "label": "k"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "key_s",
+      "top": 520,
+      "left": 220,
+      "attrs": {
+        "color": "white",
+        "label": "s"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "key_space",
+      "top": 520,
+      "left": 310,
+      "attrs": {
+        "color": "white",
+        "label": "Space"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "key_backspace",
+      "top": 520,
+      "left": 400,
+      "attrs": {
+        "color": "white",
+        "label": "Backspace"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "key_lang",
+      "top": 520,
+      "left": 490,
+      "attrs": {
+        "color": "white",
+        "label": "Lang"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "esp:12",
+      "epd:SCK",
+      "blue",
+      []
+    ],
+    [
+      "esp:11",
+      "epd:MOSI",
+      "blue",
+      []
+    ],
+    [
+      "esp:13",
+      "epd:MISO",
+      "blue",
+      []
+    ],
+    [
+      "esp:10",
+      "epd:CS",
+      "blue",
+      []
+    ],
+    [
+      "esp:9",
+      "epd:HRDY",
+      "blue",
+      []
+    ],
+    [
+      "esp:8",
+      "epd:RST",
+      "blue",
+      []
+    ],
+    [
+      "epd:VCC",
+      "esp:5V",
+      "red",
+      []
+    ],
+    [
+      "epd:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:12",
+      "sd:SCK",
+      "blue",
+      []
+    ],
+    [
+      "esp:11",
+      "sd:DI",
+      "blue",
+      []
+    ],
+    [
+      "esp:13",
+      "sd:DO",
+      "blue",
+      []
+    ],
+    [
+      "esp:14",
+      "sd:CS",
+      "blue",
+      []
+    ],
+    [
+      "sd:VCC",
+      "esp:3V3.1",
+      "red",
+      []
+    ],
+    [
+      "sd:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:4",
+      "rtc:SDA",
+      "orange",
+      []
+    ],
+    [
+      "esp:5",
+      "rtc:SCL",
+      "purple",
+      []
+    ],
+    [
+      "esp:4",
+      "keys_cols:SDA",
+      "orange",
+      []
+    ],
+    [
+      "esp:5",
+      "keys_cols:SCL",
+      "purple",
+      []
+    ],
+    [
+      "esp:4",
+      "keys_rows:SDA",
+      "orange",
+      []
+    ],
+    [
+      "esp:5",
+      "keys_rows:SCL",
+      "purple",
+      []
+    ],
+    [
+      "rtc:5V",
+      "esp:3V3.1",
+      "red",
+      []
+    ],
+    [
+      "rtc:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "keys_cols:VDD",
+      "esp:3V3.1",
+      "red",
+      []
+    ],
+    [
+      "keys_cols:VSS",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "keys_rows:VDD",
+      "esp:3V3.1",
+      "red",
+      []
+    ],
+    [
+      "keys_rows:VSS",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:7",
+      "lever:1.l",
+      "green",
+      []
+    ],
+    [
+      "lever:2.l",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "esp:1",
+      "sel_draft:2",
+      "green",
+      []
+    ],
+    [
+      "sel_draft:1",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "esp:2",
+      "sel_archive:2",
+      "green",
+      []
+    ],
+    [
+      "sel_archive:1",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "esp:18",
+      "cover:2",
+      "green",
+      []
+    ],
+    [
+      "cover:1",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "esp:15",
+      "led_bell:A",
+      "yellow",
+      []
+    ],
+    [
+      "led_bell:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:16",
+      "led_trip:A",
+      "yellow",
+      []
+    ],
+    [
+      "led_trip:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:17",
+      "led_odo:A",
+      "yellow",
+      []
+    ],
+    [
+      "led_odo:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:15",
+      "logic:D0",
+      "gray",
+      []
+    ],
+    [
+      "esp:16",
+      "logic:D1",
+      "gray",
+      []
+    ],
+    [
+      "esp:17",
+      "logic:D2",
+      "gray",
+      []
+    ],
+    [
+      "esp:9",
+      "logic:D3",
+      "gray",
+      []
+    ],
+    [
+      "logic:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "key_r:1.l",
+      "keys_cols:GPA4",
+      "white",
+      []
+    ],
+    [
+      "key_r:2.l",
+      "keys_rows:GPA1",
+      "white",
+      []
+    ],
+    [
+      "key_k:1.l",
+      "keys_cols:GPB0",
+      "white",
+      []
+    ],
+    [
+      "key_k:2.l",
+      "keys_rows:GPA2",
+      "white",
+      []
+    ],
+    [
+      "key_s:1.l",
+      "keys_cols:GPA2",
+      "white",
+      []
+    ],
+    [
+      "key_s:2.l",
+      "keys_rows:GPA2",
+      "white",
+      []
+    ],
+    [
+      "key_space:1.l",
+      "keys_cols:GPA2",
+      "white",
+      []
+    ],
+    [
+      "key_space:2.l",
+      "keys_rows:GPA4",
+      "white",
+      []
+    ],
+    [
+      "key_backspace:1.l",
+      "keys_cols:GPB5",
+      "white",
+      []
+    ],
+    [
+      "key_backspace:2.l",
+      "keys_rows:GPA0",
+      "white",
+      []
+    ],
+    [
+      "key_lang:1.l",
+      "keys_cols:GPA1",
+      "white",
+      []
+    ],
+    [
+      "key_lang:2.l",
+      "keys_rows:GPA4",
+      "white",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

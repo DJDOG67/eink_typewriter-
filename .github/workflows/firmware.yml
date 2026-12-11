@@ -31,3 +31,14 @@ jobs:
         run: pip install platformio
       - name: Build firmware (esp32s3, wokwi)
         run: pio run -d firmware -e esp32s3 -e wokwi
+
+  wokwi:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang + wasi-libc
+        run: sudo apt-get update && sudo apt-get install -y clang lld wasi-libc
+      - name: Build Wokwi chips
+        run: make -B -C firmware/wokwi
+      - name: Check virtual circuit pins
+        run: python3 firmware/wokwi/check_diagram.py

@@ -44,4 +44,10 @@ int nextVersion(const std::vector<int>& existing) {
   return m + 1;
 }
 
+std::string storageDate(const std::string& today, const std::string& lastKnown) {
+  if (isDateDir(today) && today != "0000-00-00") return today;
+  if (isDateDir(lastKnown)) return lastKnown;
+  return "0000-00-00";
+}
+
 }  // namespace eink::fw

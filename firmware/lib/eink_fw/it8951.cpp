@@ -83,15 +83,16 @@ bool It8951::init(int vcomMv, DevInfo* out) {
   return command(kVcom) && writeArgs(vc, 2);
 }
 
-bool It8951::waitDisplayReady() {
-  // 앞선 화면 갱신(LUT)이 끝날 때까지. 오래 걸리면 포기.
-  for (int i = 0; i < 200; ++i) {
+bool It8951::waitDisplayReady(uint32_t timeoutMs) {
+  // 앞선 화면 갱신(LUT)이 끝날 때까지 시간으로 기다린다. 너무 오래 걸리면 포기.
+  const uint32_t start = bus_.nowMs();
+  for (;;) {
     uint16_t v = 0xFFFF;
     if (!readReg(kRegLutAfsr, &v)) return false;
     if (v == 0) return true;
-    bus_.waitReady(10);
+    if (bus_.nowMs() - start >= timeoutMs) return false;
+    bus_.sleepMs(5);
   }
-  return false;
 }
 
 bool It8951::loadArea(uint32_t imgBufAddr, const Framebuffer& fb, Rect area) {
@@ -136,7 +137,8 @@ bool It8951::display(Rect area, Wave wave) {
 
 bool It8951::clearAll() {
   const uint16_t args[5] = {0, 0, static_cast<uint16_t>(kScreenW), static_cast<uint16_t>(kScreenH), kModeInit};
-  return waitDisplayReady() && command(kDpyArea) && writeArgs(args, 5);
+  // INIT은 오래 걸리므로 끝날 때까지 여기서 기다려 둔다
+  return waitDisplayReady() && command(kDpyArea) && writeArgs(args, 5) && waitDisplayReady(kClearTimeoutMs);
 }
 
 bool It8951::sleep() { return command(kSleep); }

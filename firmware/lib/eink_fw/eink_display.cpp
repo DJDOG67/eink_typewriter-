@@ -2,6 +2,16 @@
 
 namespace eink::fw {
 
+namespace {
+void drawWarning(Framebuffer& fb) {
+  const int x = 1828, y = 1362;
+  for (int i = 0; i < 24; ++i) {
+    fb.fillRect(x + i, y + i, 3, 3, kGrayBlack);
+    fb.fillRect(x + 23 - i, y + i, 3, 3, kGrayBlack);
+  }
+}
+}  // namespace
+
 void EinkDisplay::setOnline(bool on) {
   online_ = on;
   if (on) fullPending_ = true;  // 다시 꽂히면 화면 전체를 새로
@@ -25,6 +35,7 @@ void EinkDisplay::showPage(const hal::PageView& view) {
   std::vector<RefreshOp> ops;
   if (full) {
     drawPage(fb_, font_, next, view.cursor, view.showCursor);
+    if (storageWarning_) drawWarning(fb_);
     ops = policy_.onShow(shown_, next, cur_, view.cursor, true, nowMs_);
   } else {
     for (int r = 0; r < kRows; ++r)
@@ -50,6 +61,7 @@ void EinkDisplay::showPage(const hal::PageView& view) {
 
 void EinkDisplay::redrawAll() {
   drawPage(fb_, font_, shown_, cur_, showCur_);
+  if (storageWarning_) drawWarning(fb_);
   if (online_) {
     first_ = false;
     fullPending_ = false;

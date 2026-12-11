@@ -21,6 +21,8 @@ constexpr uint16_t kRegI80Cpcr = 0x0004, kRegLisar = 0x0208, kRegLutAfsr = 0x122
 constexpr uint16_t kModeInit = 0, kModeDu = 1, kModeGc16 = 2;
 constexpr uint16_t kBpp4 = 2;
 constexpr uint32_t kTimeoutMs = 1000;
+constexpr uint32_t kRefreshTimeoutMs = 3000;  // GC16 ~0.5초, INIT ~2초
+constexpr uint32_t kClearTimeoutMs = 5000;
 }  // namespace it8951
 
 struct DevInfo {
@@ -54,7 +56,7 @@ class It8951 {
   bool readWords(uint16_t* out, int n);
   bool writeReg(uint16_t reg, uint16_t value);
   bool readReg(uint16_t reg, uint16_t* value);
-  bool waitDisplayReady();
+  bool waitDisplayReady(uint32_t timeoutMs = it8951::kRefreshTimeoutMs);
   bool devInfo(DevInfo* out);
 };
 

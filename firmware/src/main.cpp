@@ -5,6 +5,7 @@
 #include <SPI.h>
 #include <Wire.h>
 
+#include <atomic>
 #include <memory>
 #include <string>
 
@@ -24,6 +25,7 @@
 #include "refresh_policy.hpp"
 #include "rtc_ds3231.hpp"
 #include "sd_storage.hpp"
+#include "storage_names.hpp"
 #include "solenoid_queue.hpp"
 
 using namespace eink;
@@ -57,14 +59,18 @@ bool sdOk = false;
 bool keyboardOk = false;
 bool hwDirty = false;
 
-// 시계: millis() + DS3231 날짜
+// DS3231 날짜. 모르면 "" (날짜 리셋 판단용)
+std::string rtcToday() {
+  DateTime t;
+  return rtcRead(i2c, &t) ? dateString(t) : std::string();
+}
+
+// core가 쓰는 시계. today()는 원고 폴더 이름에 쓰이므로 절대 비지 않는다:
+// 시계가 날짜를 모르면 마지막으로 안 날짜, 그것도 없으면 0000-00-00.
 class RtcClock : public hal::Clock {
  public:
   uint64_t nowMs() override { return millis(); }
-  std::string today() override {
-    DateTime t;
-    return rtcRead(i2c, &t) ? dateString(t) : std::string();
-  }
+  std::string today() override { return storageDate(rtcToday(), hw.lastDate); }
 };
 
 // SD가 없을 때 쓰는 저장소: 아무것도 남기지 않는다 (글쓰기는 계속된다)
@@ -88,24 +94,12 @@ GlyphFont font;
 std::unique_ptr<ByteSource> fontSource;
 DevInfo devInfo;
 
-uint32_t lastScan = 0, lastDayCheck = 0, lastHwSave = 0, lastReinit = 0;
+uint32_t lastDayCheck = 0, lastHwSave = 0, lastReinit = 0;
 std::string serialLine;
 
 void saveHwState() {
   if (sdOk) sdWriteAtomic(SD, "/hw_state.json", toJson(hw));
   hwDirty = false;
-}
-
-// SD 카드 문제 표시: 원고지 밖 오른쪽 아래 구석의 작은 ✕
-void drawSdWarning() {
-  if (sdOk || !display->online()) return;
-  const int x = 1828, y = 1364;
-  for (int i = 0; i < 20; ++i) {
-    fb->fillRect(x + i, y + i, 3, 3, kGrayBlack);
-    fb->fillRect(x + 19 - i, y + i, 3, 3, kGrayBlack);
-  }
-  const Rect r{x, y, 24, 24};
-  if (epd.loadArea(devInfo.imgBufAddr, *fb, r)) epd.display(r, Wave::DU);
 }
 
 bool initPanel() {
@@ -125,7 +119,6 @@ void onSheet(bool in, uint32_t now) {
     lastReinit = now;
     Serial.printf("[sheet] inserted, panel %s\n", ok ? "ok" : "init failed");
     if (!dev->status().sheetIn) dev->toggleSheet();
-    drawSdWarning();
   } else {
     display->setOnline(false);
     Serial.println("[sheet] removed");
@@ -173,38 +166,120 @@ void pollSerial() {
   }
 }
 
-void applyKeys(const std::vector<KeyEvent>& events) {
-  for (const KeyEvent& e : events) {
-    switch (e.kind) {
-      case KeyEvent::Char: dev->key(e.ch); break;
-      case KeyEvent::Backspace: dev->backspace(); break;
-      case KeyEvent::Left: dev->left(); break;
-      case KeyEvent::Right: dev->right(); break;
-      case KeyEvent::Language: dev->toggleLanguage(); break;
-      case KeyEvent::Enter: e.down ? dev->leverDown() : dev->leverUp(); break;
+// ---------------------------------------------------------------- 입력·코일 작업 (코어 0)
+// 화면 전송(전체 갱신은 1~2초)이 주 루프를 붙잡아도 키를 놓치지 않고,
+// 솔레노이드가 정해진 시간보다 오래 켜져 있지 않도록 따로 돈다.
+
+struct InputEvent {
+  enum Type : uint8_t { Key, Lever, Cover, ModeChange, Sheet } type;
+  KeyEvent key{KeyEvent::Char, 0, true};
+  bool on = false;
+  Mode mode = Mode::Draft;
+};
+
+QueueHandle_t inputQueue = nullptr;
+std::atomic<bool> probeRequested{false};
+std::atomic<int> probeAnswer{-1};  // -1 없음, 0 실패, 1 성공
+
+void post(const InputEvent& e) { xQueueSend(inputQueue, &e, 0); }
+
+void writeCoils(uint8_t m) {
+  // 끄는 것을 먼저 해서 두 코일이 겹치는 순간이 없게
+  if (!(m & 1)) digitalWrite(pins::kBell, LOW);
+  if (!(m & 2)) digitalWrite(pins::kTrip, LOW);
+  if (!(m & 4)) digitalWrite(pins::kOdo, LOW);
+  if (m & 1) digitalWrite(pins::kBell, HIGH);
+  if (m & 2) digitalWrite(pins::kTrip, HIGH);
+  if (m & 4) digitalWrite(pins::kOdo, HIGH);
+}
+
+void inputTask(void*) {
+  uint32_t lastScan = 0;
+  for (;;) {
+    const uint32_t now = millis();
+    writeCoils(solenoids->tick(now));
+
+    if (now - lastScan >= kScanEveryMs) {
+      lastScan = now;
+      if (keyboardOk) {
+        uint16_t rows[kMatrixRows];
+        if (matrixChips.scan(rows))
+          for (const KeyEvent& k : keys.feed(rows, now)) {
+            InputEvent e{InputEvent::Key};
+            e.key = k;
+            post(e);
+          }
+      }
+      const int answer = probeAnswer.exchange(-1);
+      if (answer >= 0) panel.probeResult(answer == 1, now);
+
+      RawInputs raw;
+      raw.leverLow = digitalRead(pins::kLever) == LOW;
+      raw.selA_low = digitalRead(pins::kSelA) == LOW;
+      raw.selB_low = digitalRead(pins::kSelB) == LOW;
+      raw.coverLow = digitalRead(pins::kCover) == LOW;
+      raw.hrdy = digitalRead(pins::kEpdHrdy) == HIGH;
+      const PanelInputs::Changes c = panel.feed(raw, now);
+      if (c.probeNeeded) probeRequested = true;
+      if (c.mode) {
+        InputEvent e{InputEvent::ModeChange};
+        e.mode = *c.mode;
+        post(e);
+      }
+      if (c.cover) {
+        InputEvent e{InputEvent::Cover};
+        e.on = *c.cover;
+        post(e);
+      }
+      if (c.lever) {
+        InputEvent e{InputEvent::Lever};
+        e.on = *c.lever;
+        post(e);
+      }
+      if (c.sheet) {
+        InputEvent e{InputEvent::Sheet};
+        e.on = *c.sheet;
+        post(e);
+      }
     }
+    vTaskDelay(1);
   }
 }
 
-void pollPanel(uint32_t now) {
-  RawInputs raw;
-  raw.leverLow = digitalRead(pins::kLever) == LOW;
-  raw.selA_low = digitalRead(pins::kSelA) == LOW;
-  raw.selB_low = digitalRead(pins::kSelB) == LOW;
-  raw.coverLow = digitalRead(pins::kCover) == LOW;
-  raw.hrdy = digitalRead(pins::kEpdHrdy) == HIGH;
-  const PanelInputs::Changes c = panel.feed(raw, now);
-  if (c.probeNeeded) {
+// ---------------------------------------------------------------- 주 루프에서 처리
+
+void applyEvent(const InputEvent& e, uint32_t now) {
+  switch (e.type) {
+    case InputEvent::Key:
+      switch (e.key.kind) {
+        case KeyEvent::Char: dev->key(e.key.ch); break;
+        case KeyEvent::Backspace: dev->backspace(); break;
+        case KeyEvent::Left: dev->left(); break;
+        case KeyEvent::Right: dev->right(); break;
+        case KeyEvent::Language: dev->toggleLanguage(); break;
+        case KeyEvent::Enter: e.key.down ? dev->leverDown() : dev->leverUp(); break;
+      }
+      break;
+    case InputEvent::Lever: e.on ? dev->leverDown() : dev->leverUp(); break;
+    case InputEvent::Cover:
+      if (dev->status().bellCovered != e.on) dev->toggleBellCover();
+      break;
+    case InputEvent::ModeChange: dev->setMode(e.mode); break;
+    case InputEvent::Sheet: onSheet(e.on, now); break;
+  }
+}
+
+void pollInputs(uint32_t now) {
+  InputEvent e;
+  while (xQueueReceive(inputQueue, &e, 0) == pdTRUE) applyEvent(e, now);
+  // 입력 작업이 꽂힘 확인을 부탁했으면 (SPI는 주 루프만 쓴다)
+  if (probeRequested.exchange(false)) {
     DevInfo info;
     const bool ok = epd.probe(&info) && info.width == kScreenW && info.height == kScreenH;
-    panel.probeResult(ok, now);
+    probeAnswer = ok ? 1 : 0;
   }
-  if (c.mode) dev->setMode(*c.mode);
-  if (c.cover && dev->status().bellCovered != *c.cover) dev->toggleBellCover();
-  if (c.lever) *c.lever ? dev->leverDown() : dev->leverUp();
-  if (c.sheet) onSheet(*c.sheet, now);
   // 꽂혀 있는데 화면 초기화가 실패했으면 1초마다 다시
-  if (panel.sheetIn() && !display->online() && now - lastReinit >= kReinitEveryMs) {
+  if (dev->status().sheetIn && !display->online() && now - lastReinit >= kReinitEveryMs) {
     lastReinit = now;
     if (initPanel()) display->redrawAll();
   }
@@ -269,6 +344,7 @@ void setup() {
   mech.reset(new MechOutputs(*solenoids, cfg, hw));
   policy.reset(new RefreshPolicy(cfg.grayRedrawIdleMs));
   display.reset(new EinkDisplay(epd, *fb, font, *policy));
+  display->setStorageWarning(!sdOk);
   if (sdOk) storage.reset(new SdStorage(SD));
   else storage.reset(new NullStorage());
 
@@ -277,43 +353,34 @@ void setup() {
   dev.reset(new Device(*display, *mech, *mech, *storage, rtcClock, dc));
   dev->start();
 
-  const std::string today = rtcClock.today();
+  const std::string today = rtcToday();
   Serial.printf("[rtc] today=%s\n", today.empty() ? "(unknown — send #date YYYY-MM-DD HH:MM)" : today.c_str());
   if (rollover.check(today, hw)) dev->resetTrip();
   hwDirty = true;
   Serial.printf("[boot] trip=%d odo=%d\n", dev->trip(), dev->odo());
+
+  inputQueue = xQueueCreate(64, sizeof(InputEvent));
+  xTaskCreatePinnedToCore(inputTask, "inputs", 6144, nullptr, 3, nullptr, 0);
 }
 
 void loop() {
   const uint32_t now = millis();
   pollSerial();
-
-  if (now - lastScan >= kScanEveryMs) {
-    lastScan = now;
-    if (keyboardOk) {
-      uint16_t rows[kMatrixRows];
-      if (matrixChips.scan(rows)) applyKeys(keys.feed(rows, now));
-    }
-    pollPanel(now);
-    dev->tick();
-    display->tick(now);
-  }
+  pollInputs(now);
+  dev->tick();
+  display->tick(now);
 
   if (now - lastDayCheck >= kDayCheckEveryMs) {
     lastDayCheck = now;
     const std::string before = hw.lastDate;
-    if (rollover.check(rtcClock.today(), hw)) dev->resetTrip();
+    if (rollover.check(rtcToday(), hw)) dev->resetTrip();
     if (hw.lastDate != before) hwDirty = true;
   }
-
-  const uint8_t m = solenoids->tick(now);
-  digitalWrite(pins::kBell, (m & 1) ? HIGH : LOW);
-  digitalWrite(pins::kTrip, (m & 2) ? HIGH : LOW);
-  digitalWrite(pins::kOdo, (m & 4) ? HIGH : LOW);
 
   if (mech->stateDirty()) hwDirty = true;
   if (hwDirty && now - lastHwSave >= kHwStateSaveEveryMs) {
     lastHwSave = now;
     saveHwState();
   }
+  delay(2);
 }

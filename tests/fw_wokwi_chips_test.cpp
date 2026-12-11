@@ -36,6 +36,9 @@ struct ChipSpi : SpiBus {
   bool ready() override { return world().pins[static_cast<size_t>(hrdy)].value != 0; }
   bool waitReady(uint32_t) override { return ready(); }
   void reset() override {}
+  uint32_t t = 0;
+  uint32_t nowMs() override { return t; }
+  void sleepMs(uint32_t ms) override { t += ms; }
 };
 
 void startIt8951(bool inserted) {

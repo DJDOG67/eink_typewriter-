@@ -34,6 +34,10 @@ struct FakeIt8951 : SpiBus {
   bool ready() override { return present && readyFlag; }
   bool waitReady(uint32_t) override { return ready(); }
   void reset() override { ++resets; }
+  uint32_t clock = 0;
+  uint32_t busyUntil = 0;  // 이 시각까지 LUTAFSR != 0 (화면 갱신 중)
+  uint32_t nowMs() override { return clock; }
+  void sleepMs(uint32_t ms) override { clock += ms; }
   uint16_t transfer16(uint16_t w) override {
     ++transfers;
     if (!present) return 0xFFFF;
@@ -81,7 +85,7 @@ struct FakeIt8951 : SpiBus {
     if (cmd_ == it8951::kRegWr && args_.size() == 2) regs[args_[0]] = args_[1];
     if (cmd_ == it8951::kRegRd && args_.size() == 1) {
       out_.clear();
-      out_.push_back(args_[0] == it8951::kRegLutAfsr ? 0 : regs[args_[0]]);
+      out_.push_back(args_[0] == it8951::kRegLutAfsr ? (clock < busyUntil ? 1 : 0) : regs[args_[0]]);
     }
     if (cmd_ == it8951::kVcom && args_.size() == 2 && args_[0] == 1) vcom = args_[1];
     if (cmd_ == it8951::kLdImgArea && args_.size() == 5) loads.push_back({args_[1], args_[2], args_[3], args_[4]});
@@ -114,12 +118,16 @@ struct FakeMcpBus : I2cBus {
   uint8_t value(uint8_t addr, uint8_t reg) {
     if (addr == 0x20 && (reg == 0x12 || reg == 0x13)) {
       const uint8_t olat = regs[0x21].count(0x14) ? regs[0x21][0x14] : 0xFF;
-      uint16_t cols = 0x3FFF;
+      // 열 1~7 = GPA0~6, 열 8~14 = GPB0~6 (GPA7·GPB7은 요즘 칩에서 입력이 안 됨)
+      uint8_t a = 0xFF, b = 0xFF;
       for (int r = 0; r < 5; ++r)
         if (!(olat & (1 << r)))
           for (int c = 0; c < 14; ++c)
-            if (pressed[r][c]) cols &= static_cast<uint16_t>(~(1 << c));
-      return reg == 0x12 ? static_cast<uint8_t>(cols & 0xFF) : static_cast<uint8_t>((cols >> 8) | 0xC0);
+            if (pressed[r][c]) {
+              if (c < 7) a &= static_cast<uint8_t>(~(1 << c));
+              else b &= static_cast<uint8_t>(~(1 << (c - 7)));
+            }
+      return reg == 0x12 ? a : b;
     }
     return regs[addr][reg];
   }

@@ -95,3 +95,19 @@ TEST_CASE("pixels_arrive_in_order") {
   REQUIRE(drv.loadArea(0, f.fb, Rect{8, 0, 4, 1}));
   CHECK(dev.pixelWords[0] == 0x1234);
 }
+
+TEST_CASE("waits_for_slow_refresh_by_time") {
+  FakeIt8951 dev;
+  It8951 drv(dev);
+  dev.busyUntil = 1200;  // GC16 · INIT 처럼 오래 걸리는 갱신
+  REQUIRE(drv.display(Rect{0, 0, 1872, 1404}, Wave::GC16));
+  CHECK(dev.clock >= 1200);
+  CHECK(dev.clock < 1400);
+}
+TEST_CASE("gives_up_on_stuck_refresh") {
+  FakeIt8951 dev;
+  It8951 drv(dev);
+  dev.busyUntil = 100000;
+  CHECK_FALSE(drv.display(Rect{0, 0, 80, 80}, Wave::DU));
+  CHECK(dev.clock <= 6000);
+}

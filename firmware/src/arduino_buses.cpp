@@ -27,12 +27,14 @@ void ArduinoSpiBus::reset() {
 }
 
 bool ArduinoI2cBus::write(uint8_t addr, const uint8_t* d, size_t n) {
+  std::lock_guard<std::mutex> g(m_);
   w_.beginTransmission(addr);
   w_.write(d, n);
   return w_.endTransmission() == 0;
 }
 
 bool ArduinoI2cBus::read(uint8_t addr, uint8_t reg, uint8_t* out, size_t n) {
+  std::lock_guard<std::mutex> g(m_);
   w_.beginTransmission(addr);
   w_.write(reg);
   if (w_.endTransmission(false) != 0) return false;

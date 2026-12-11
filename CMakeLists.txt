@@ -84,7 +84,7 @@ if(MSVC)
   target_compile_options(eink_fw_tests PRIVATE /utf-8)
 else()
   target_compile_options(eink_fw PRIVATE -Wall -Wextra)
-  target_compile_options(eink_fw_tests PRIVATE -Wall -Wextra)
+  target_compile_options(eink_fw_tests PRIVATE -Wall -Wextra -Wno-attributes -Wno-unused-function)
 endif()
 add_test(NAME eink_fw_tests COMMAND eink_fw_tests)
 

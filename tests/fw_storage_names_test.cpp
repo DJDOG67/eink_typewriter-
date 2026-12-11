@@ -24,3 +24,11 @@ TEST_CASE("newest_first_and_next") {
   CHECK(nextVersion({}) == 1);
   CHECK(nextVersion({1, 2, 5}) == 6);
 }
+
+TEST_CASE("storage_date_never_empty") {
+  CHECK(storageDate("2026-12-11", "2026-12-10") == "2026-12-11");
+  CHECK(storageDate("", "2026-12-10") == "2026-12-10");          // 시계를 잃으면 마지막으로 안 날짜
+  CHECK(storageDate("", "") == "0000-00-00");                    // 한 번도 몰랐으면 고정 폴더
+  CHECK(storageDate("garbage", "") == "0000-00-00");
+  CHECK(isDateDir(storageDate("", "")));
+}

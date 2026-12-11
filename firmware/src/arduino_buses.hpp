@@ -3,6 +3,8 @@
 #include <SPI.h>
 #include <Wire.h>
 
+#include <mutex>
+
 #include "buses.hpp"
 
 // IT8951: SPI 모드 0, 쓰기 12MHz. HRDY가 HIGH여야 다음 워드를 보낸다.
@@ -14,6 +16,8 @@ class ArduinoSpiBus : public eink::fw::SpiBus {
   bool waitReady(uint32_t timeoutMs) override;
   bool ready() override { return digitalRead(hrdy_) == HIGH; }
   void reset() override;
+  uint32_t nowMs() override { return millis(); }
+  void sleepMs(uint32_t ms) override { delay(ms); }
 
  private:
   SPIClass& spi_;
@@ -28,4 +32,5 @@ class ArduinoI2cBus : public eink::fw::I2cBus {
 
  private:
   TwoWire& w_;
+  std::mutex m_;  // 키 스캔 작업과 주 루프(시계)가 함께 쓴다
 };

@@ -5,10 +5,12 @@
 namespace eink::fw {
 
 void SolenoidQueue::push(Coil c, int onMs, int restAfterMs) {
+  std::lock_guard<std::mutex> g(m_);
   items_.push_back({c, std::max(0, onMs), std::max(0, restAfterMs)});
 }
 
 uint8_t SolenoidQueue::tick(uint32_t now) {
+  std::lock_guard<std::mutex> g(m_);
   for (;;) {
     if (!active_) {
       if (items_.empty()) return 0;

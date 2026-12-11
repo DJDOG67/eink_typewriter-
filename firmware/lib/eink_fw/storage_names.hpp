@@ -18,5 +18,7 @@ struct VersionRef {
 void sortNewestFirst(std::vector<VersionRef>& v);
 // 이미 있는 번호들 다음 번호 (빈 번호를 다시 쓰지 않는다)
 int nextVersion(const std::vector<int>& existing);
+// 원고를 넣을 날짜 폴더. 시계가 날짜를 모르면 마지막으로 안 날짜, 그것도 없으면 "0000-00-00".
+std::string storageDate(const std::string& today, const std::string& lastKnown);
 
 }  // namespace eink::fw

@@ -24,6 +24,8 @@ class EinkDisplay : public hal::Display {
   void setOnline(bool on);
   // 지금 원고를 처음부터 다시 그려 전체 갱신 (다시 꽂힌 뒤 등)
   void redrawAll();
+  // SD 카드에 저장할 수 없을 때: 원고지 밖 오른쪽 아래 구석에 작은 ✕ (전체 그림마다 다시 그림)
+  void setStorageWarning(bool on) { storageWarning_ = on; }
 
  private:
   It8951& drv_;
@@ -38,6 +40,7 @@ class EinkDisplay : public hal::Display {
   bool fullPending_ = true;
   bool online_ = false;
   uint32_t nowMs_ = 0;
+  bool storageWarning_ = false;
   void apply(const std::vector<RefreshOp>& ops);
 };
 

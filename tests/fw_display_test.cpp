@@ -140,3 +140,20 @@ TEST_CASE("invalid_date_never_resets") {
   CHECK_FALSE(d.check("2026-13-01", st));
   CHECK(st.lastDate == "2026-12-11");
 }
+
+TEST_CASE("sd_warning_survives_full_redraw") {
+  Rig r;
+  r.disp.setStorageWarning(true);
+  r.show(CellPos{0, 0, 1});
+  int dark = 0;
+  for (int y = 1360; y < 1390; ++y)
+    for (int x = 1824; x < 1856; ++x) dark += r.fb.at(x, y) <= 3;
+  CHECK(dark > 20);
+  r.disp.fullRefresh();
+  r.show(CellPos{0, 0, 1});
+  r.disp.redrawAll();
+  dark = 0;
+  for (int y = 1360; y < 1390; ++y)
+    for (int x = 1824; x < 1856; ++x) dark += r.fb.at(x, y) <= 3;
+  CHECK(dark > 20);
+}

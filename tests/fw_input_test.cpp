@@ -74,6 +74,19 @@ TEST_CASE("scan_reports_pressed") {
   bus.fail = true;
   CHECK_FALSE(m.scan(rows));
 }
+TEST_CASE("scan_avoids_gpa7_gpb7") {
+  FakeMcpBus bus;
+  bus.pressed[2][8] = true;   // k (열 9) → GPB1
+  bus.pressed[1][7] = true;   // u (열 8) → GPB0
+  bus.pressed[0][13] = true;  // Backspace (열 14) → GPB6
+  Mcp23017Matrix m(bus);
+  REQUIRE(m.begin());
+  uint16_t rows[5];
+  REQUIRE(m.scan(rows));
+  CHECK(rows[2] == (1 << 8));
+  CHECK(rows[1] == (1 << 7));
+  CHECK(rows[0] == (1 << 13));
+}
 TEST_CASE("debounce_needs_two_scans") {
   KeyMatrix m;
   Keys k;

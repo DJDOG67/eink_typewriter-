@@ -12,6 +12,8 @@ struct SpiBus {
   virtual bool waitReady(uint32_t timeoutMs) = 0;   // HRDY HIGH 기다리기
   virtual bool ready() = 0;                         // 지금 HRDY
   virtual void reset() = 0;                         // RST 펄스
+  virtual uint32_t nowMs() = 0;                     // 시간 (화면 갱신 기다리기용)
+  virtual void sleepMs(uint32_t ms) = 0;
 };
 
 struct I2cBus {

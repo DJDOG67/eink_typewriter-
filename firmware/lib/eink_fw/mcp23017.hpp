@@ -12,7 +12,7 @@ constexpr uint8_t kGpioA = 0x12, kGpioB = 0x13, kOlatA = 0x14, kOlatB = 0x15;
 
 constexpr int kMatrixRows = 5, kMatrixCols = 14;
 
-// 키 매트릭스: 열 칩(14핀 입력+풀업)과 행 칩(GPA0~4 출력). 다이오드는 열 → 행.
+// 키 매트릭스: 열 칩(GPA0~6, GPB0~6 입력+풀업)과 행 칩(GPA0~4 출력). 다이오드는 열 → 행.
 class Mcp23017Matrix {
  public:
   explicit Mcp23017Matrix(I2cBus& bus, uint8_t colAddr = 0x20, uint8_t rowAddr = 0x21)

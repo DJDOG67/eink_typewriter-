@@ -90,3 +90,39 @@ struct FakeIt8951 : SpiBus {
 };
 
 }  // namespace eink::fw::test
+
+namespace eink::fw::test {
+
+// MCP23017 두 개를 흉내 내는 I2C 버스. pressed[r][c]면 행이 LOW일 때 그 열이 LOW.
+struct FakeMcpBus : I2cBus {
+  std::map<uint8_t, std::map<uint8_t, uint8_t>> regs;  // addr → reg → value
+  bool pressed[5][14] = {};
+  bool fail = false;
+  std::vector<std::pair<uint8_t, std::vector<uint8_t>>> writes;
+
+  bool write(uint8_t addr, const uint8_t* d, size_t n) override {
+    if (fail || n == 0) return false;
+    writes.push_back({addr, std::vector<uint8_t>(d, d + n)});
+    for (size_t i = 1; i < n; ++i) regs[addr][static_cast<uint8_t>(d[0] + i - 1)] = d[i];
+    return true;
+  }
+  bool read(uint8_t addr, uint8_t reg, uint8_t* out, size_t n) override {
+    if (fail) return false;
+    for (size_t i = 0; i < n; ++i) out[i] = value(addr, static_cast<uint8_t>(reg + i));
+    return true;
+  }
+  uint8_t value(uint8_t addr, uint8_t reg) {
+    if (addr == 0x20 && (reg == 0x12 || reg == 0x13)) {
+      const uint8_t olat = regs[0x21].count(0x14) ? regs[0x21][0x14] : 0xFF;
+      uint16_t cols = 0x3FFF;
+      for (int r = 0; r < 5; ++r)
+        if (!(olat & (1 << r)))
+          for (int c = 0; c < 14; ++c)
+            if (pressed[r][c]) cols &= static_cast<uint16_t>(~(1 << c));
+      return reg == 0x12 ? static_cast<uint8_t>(cols & 0xFF) : static_cast<uint8_t>((cols >> 8) | 0xC0);
+    }
+    return regs[addr][reg];
+  }
+};
+
+}  // namespace eink::fw::test

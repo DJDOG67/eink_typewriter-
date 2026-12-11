@@ -53,10 +53,26 @@ bool writeFile(const std::string& utf8Path, const std::string& data) {
   const fs::path p = fs::u8path(utf8Path);
   std::error_code ec;
   if (p.has_parent_path()) fs::create_directories(p.parent_path(), ec);
-  std::ofstream f(p, std::ios::binary | std::ios::trunc);
-  if (!f) return false;
-  f << data;
-  return static_cast<bool>(f);
+  // 임시 파일에 다 쓴 뒤 바꿔 넣어, 쓰다 끊겨도 원래 파일이 남게 한다
+  fs::path tmp = p;
+  tmp += ".tmp";
+  {
+    std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
+    if (!f) return false;
+    f << data;
+    f.flush();
+    if (!f) {
+      f.close();
+      fs::remove(tmp, ec);
+      return false;
+    }
+  }
+  fs::rename(tmp, p, ec);
+  if (ec) {
+    fs::remove(tmp, ec);
+    return false;
+  }
+  return true;
 }
 
 PcConfig parseConfig(const std::string& text) {

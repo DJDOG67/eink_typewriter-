@@ -1,6 +1,8 @@
 // e-ink 타자기 PC 시뮬레이터. 키보드가 물리 장치를 대신한다.
 #include <SDL.h>
 
+#include <algorithm>
+
 #include <cstdio>
 #include <ctime>
 #include <string>

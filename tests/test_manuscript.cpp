@@ -13,7 +13,7 @@ TEST_CASE("revise_backspace_jamo_then_char") {
 TEST_CASE("archive_ignores_typing") { Manuscript m; m.setMode(Mode::Archive); typeStr(m, "rk"); m.commitComposing(); CHECK(m.toFileText() == ""); }
 TEST_CASE("file_format_roundtrip") {
   Manuscript m; typeStr(m, "rk"); m.newParagraph(); typeStr(m, "sk"); m.newParagraph(); m.convertLastBreakToScene(); typeStr(m, "ek"); m.commitComposing();
-  CHECK(m.toFileText() == "가\n나\n\n\n다");
+  CHECK(m.toFileText() == "가\n나\n* * *\n다");
   CHECK(Manuscript::fromFileText(m.toFileText()).toFileText() == m.toFileText());
 }
 TEST_CASE("english_toggle") { Manuscript m; m.toggleLanguage(); typeStr(m, "ab"); m.commitComposing(); CHECK(m.toFileText() == "ab"); }
@@ -24,4 +24,34 @@ TEST_CASE("revise_insert_at_cursor") {
 TEST_CASE("layout_includes_composing") {
   Manuscript m; typeStr(m, "rk");
   auto ps = m.paragraphsForLayout(); CHECK(ps[0].text == U"가"); CHECK(m.cursorOffset() == 1);
+}
+
+TEST_CASE("two_empty_paragraphs_roundtrip") {
+  Manuscript m; typeStr(m, "rk"); m.newParagraph(); m.newParagraph(); m.newParagraph(); typeStr(m, "sk"); m.commitComposing();
+  const auto t = m.toFileText();
+  CHECK(t == "가\n\n\n나");
+  auto r = Manuscript::fromFileText(t);
+  CHECK(r.toFileText() == t);
+  CHECK(r.paragraphsForLayout().size() == 4);
+  CHECK_FALSE(r.paragraphsForLayout()[3].sceneBefore);
+}
+TEST_CASE("trailing_scene_roundtrip") {
+  Manuscript m; typeStr(m, "rk"); m.newParagraph(); m.convertLastBreakToScene();
+  const auto t = m.toFileText();
+  auto r = Manuscript::fromFileText(t);
+  REQUIRE(r.paragraphsForLayout().size() == 2);
+  CHECK(r.paragraphsForLayout()[1].sceneBefore);
+  CHECK(r.paragraphsForLayout()[1].text.empty());
+}
+TEST_CASE("scene_then_empty_paragraph_roundtrip") {
+  Manuscript m; typeStr(m, "rk"); m.newParagraph(); m.convertLastBreakToScene(); m.newParagraph(); typeStr(m, "sk"); m.commitComposing();
+  auto r = Manuscript::fromFileText(m.toFileText());
+  auto p = r.paragraphsForLayout();
+  REQUIRE(p.size() == 3);
+  CHECK(p[1].sceneBefore); CHECK_FALSE(p[2].sceneBefore);
+}
+TEST_CASE("archive_ignores_scene") {
+  Manuscript m; typeStr(m, "rk"); m.newParagraph(); typeStr(m, "sk"); m.setMode(Mode::Archive);
+  m.newParagraph(); m.convertLastBreakToScene();
+  CHECK(m.toFileText() == "가\n나");
 }

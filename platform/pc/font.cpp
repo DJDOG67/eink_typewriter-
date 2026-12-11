@@ -1,5 +1,6 @@
 #include "platform/pc/font.hpp"
 
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 
@@ -12,7 +13,7 @@ Font::Font() : info_(new stbtt_fontinfo{}) {}
 Font::~Font() { delete static_cast<stbtt_fontinfo*>(info_); }
 
 bool Font::load(const std::string& path) {
-  std::ifstream f(path, std::ios::binary);
+  std::ifstream f(std::filesystem::u8path(path), std::ios::binary);  // 한글 경로
   if (!f) return false;
   data_.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
   if (data_.empty()) return false;

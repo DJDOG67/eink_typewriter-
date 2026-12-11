@@ -53,6 +53,7 @@ struct DeviceStatus {
   bool bellCovered = false;
   bool leverDown = false;
   bool hangul = true;
+  bool saveFailed = false;  // 마지막 저장이 실패했으면 true
 };
 
 }  // namespace eink::hal

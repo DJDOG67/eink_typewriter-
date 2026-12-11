@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <string>
 
 #include "core/lever.hpp"
@@ -11,6 +12,7 @@ namespace eink {
 
 struct Config {
   int dailyGoal = 10;
+  uint64_t autosaveIdleMs = 60000;  // 마지막 입력 뒤 이만큼 쉬면 자동 저장
 };
 
 // 타자기 전체 상태 기계. 하드웨어는 hal 인터페이스로만 다룬다.
@@ -59,12 +61,16 @@ class Device {
   bool leverDown_ = false;
   int shownPage_ = -1;
   std::string lastSaved_;
+  bool saveFailed_ = false;
+  bool autosavePending_ = false;
+  uint64_t lastEditMs_ = 0;
 
   void relayout();
   void afterEdit();
   void draw();
   void handle(LeverAction a);
   void save();
+  bool saveText(const std::string& text);
   void saveState();
 };
 

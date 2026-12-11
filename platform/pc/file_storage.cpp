@@ -1,6 +1,9 @@
 #include "platform/pc/file_storage.hpp"
 
+#include <algorithm>
 #include <filesystem>
+#include <tuple>
+#include <vector>
 
 #include "platform/pc/config.hpp"
 
@@ -53,28 +56,27 @@ std::optional<std::string> FileStorage::loadLatest() {
   std::error_code ec;
   const fs::path base = fs::u8path(root_ + "/manuscripts");
   if (!fs::is_directory(base, ec)) return std::nullopt;
-  std::string bestDate;
+  // (날짜, 번호, 경로)를 모아 최신부터 읽을 수 있는 것을 고른다
+  std::vector<std::tuple<std::string, int, fs::path>> all;
   for (const auto& e : fs::directory_iterator(base, ec)) {
     if (!e.is_directory(ec)) continue;
     const std::string name = u8(e.path().filename());
     if (name.size() != 10 || name[4] != '-' || name[7] != '-') continue;
-    // 그 날짜 폴더에 원고가 하나라도 있어야 한다
-    bool has = false;
-    for (const auto& f : fs::directory_iterator(e.path(), ec))
-      if (versionOf(u8(f.path().filename())) >= 0) { has = true; break; }
-    if (has && name > bestDate) bestDate = name;
+    for (const auto& f : fs::directory_iterator(e.path(), ec)) {
+      const int n = versionOf(u8(f.path().filename()));
+      if (n >= 0) all.emplace_back(name, n, f.path());
+    }
   }
-  if (bestDate.empty()) return std::nullopt;
-  int best = -1;
-  fs::path bestPath;
-  for (const auto& f : fs::directory_iterator(base / fs::u8path(bestDate), ec)) {
-    const int n = versionOf(u8(f.path().filename()));
-    if (n > best) { best = n; bestPath = f.path(); }
+  std::sort(all.begin(), all.end(), [](const auto& x, const auto& y) {
+    return std::tie(std::get<0>(x), std::get<1>(x)) > std::tie(std::get<0>(y), std::get<1>(y));
+  });
+  for (const auto& [date, n, path] : all) {
+    if (!fs::is_regular_file(path, ec)) continue;
+    bool ok = false;
+    std::string text = readFile(u8(path), &ok);
+    if (ok) return text;
   }
-  bool ok = false;
-  std::string text = readFile(u8(bestPath), &ok);
-  if (!ok) return std::nullopt;
-  return text;
+  return std::nullopt;
 }
 
 std::optional<std::string> FileStorage::loadState() {

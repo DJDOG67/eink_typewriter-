@@ -27,11 +27,14 @@ endif()
 
 enable_testing()
 file(GLOB EINK_TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/tests/*.cpp)
-add_executable(eink_tests ${EINK_TEST_SOURCES})
+add_executable(eink_tests ${EINK_TEST_SOURCES}
+  ${CMAKE_SOURCE_DIR}/platform/pc/file_storage.cpp ${CMAKE_SOURCE_DIR}/platform/pc/config.cpp)
 target_include_directories(eink_tests PRIVATE ${doctest_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/tests)
 target_link_libraries(eink_tests PRIVATE eink_core)
 if(MSVC)
   target_compile_options(eink_tests PRIVATE /utf-8)
+else()
+  target_compile_options(eink_tests PRIVATE -Wall -Wextra)
 endif()
 add_test(NAME eink_tests COMMAND eink_tests)
 

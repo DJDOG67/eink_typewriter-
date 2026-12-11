@@ -11,7 +11,7 @@ namespace eink::pc {
 // 장치 창: TRIP/ODO 숫자 바퀴와 물리 장치 상태 표시. 360×300.
 class DevicePanel : public hal::CounterMech {
  public:
-  static constexpr int kW = 360, kH = 300;
+  static constexpr int kW = 360, kH = 330;  // 아래 30px은 저장 실패 알림 줄
   explicit DevicePanel(Font& font) : font_(font) {}
 
   void show(int trip, int odo) override { trip_ = trip; odo_ = odo; dirty_ = true; }

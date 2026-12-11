@@ -29,10 +29,13 @@ struct FakeCounter : hal::CounterMech {
 
 struct FakeStorage : hal::Storage {
   int saves = 0;
+  int failNext = 0;  // 다음 n번 저장 실패
   std::string lastText;
   std::optional<std::string> latest;
   std::optional<std::string> state;
-  int saveVersion(const std::string&, const std::string& text) override { ++saves; lastText = text; latest = text; return saves; }
+  int saveVersion(const std::string&, const std::string& text) override {
+    if (failNext > 0) { --failNext; return -1; }
+    ++saves; lastText = text; latest = text; return saves; }
   std::optional<std::string> loadLatest() override { return latest; }
   std::optional<std::string> loadState() override { return state; }
   void saveState(const std::string& json) override { state = json; }

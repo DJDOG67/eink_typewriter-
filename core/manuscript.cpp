@@ -35,7 +35,10 @@ void Manuscript::toggleLanguage() {
 }
 
 void Manuscript::newParagraph() {
-  if (mode_ == Mode::Archive) return;
+  if (mode_ == Mode::Archive) {
+    lastBreakPara_ = -1;
+    return;
+  }
   commitComposing();
   ParagraphIn rest;
   rest.text = paras_[cp_].text.substr(static_cast<size_t>(co_));
@@ -47,6 +50,7 @@ void Manuscript::newParagraph() {
 }
 
 void Manuscript::convertLastBreakToScene() {
+  if (mode_ == Mode::Archive) return;
   if (lastBreakPara_ >= 0 && lastBreakPara_ < static_cast<int>(paras_.size()))
     paras_[lastBreakPara_].sceneBefore = true;
 }
@@ -105,12 +109,15 @@ std::vector<ParagraphIn> Manuscript::paragraphsForLayout() const {
 
 int Manuscript::cursorOffset() const { return co_ + (ime_.composing() ? 1 : 0); }
 
+// 파일 형식: 문단 하나가 한 줄(빈 문단은 빈 줄), 장면 전환은 그 앞에 "* * *" 한 줄.
+static const std::u32string kSceneMarker = U"* * *";
+
 std::string Manuscript::toFileText() const {
   std::u32string out;
   for (size_t i = 0; i < paras_.size(); ++i) {
     if (i > 0) {
       out += U'\n';
-      if (paras_[i].sceneBefore) out += U"\n\n";
+      if (paras_[i].sceneBefore) out += kSceneMarker + U"\n";
     }
     out += paras_[i].text;
   }
@@ -118,11 +125,11 @@ std::string Manuscript::toFileText() const {
 }
 
 Manuscript Manuscript::fromFileText(const std::string& text) {
-  // 줄 단위로 나눈 뒤, 내용 있는 줄 앞에 빈 줄이 2개 이상 있으면 장면 전환.
   std::vector<std::u32string> lines;
   std::u32string cur;
   for (char32_t c : utf8ToU32(text)) {
     if (c == U'\r') continue;
+    if (c == 0xFEFF && lines.empty() && cur.empty()) continue;  // BOM
     if (c == U'\n') { lines.push_back(cur); cur.clear(); }
     else cur += c;
   }
@@ -130,21 +137,16 @@ Manuscript Manuscript::fromFileText(const std::string& text) {
 
   Manuscript m;
   m.paras_.clear();
-  m.paras_.push_back({lines[0], false});
-  size_t i = 1;
-  while (i < lines.size()) {
-    size_t empties = 0;
-    while (i < lines.size() && lines[i].empty()) { ++empties; ++i; }
-    if (i == lines.size()) {  // 끝에 남은 빈 줄은 빈 문단
-      for (size_t k = 0; k < empties; ++k) m.paras_.push_back({});
-      break;
+  bool scene = false;
+  for (const auto& line : lines) {
+    if (line == kSceneMarker) {
+      scene = !m.paras_.empty();
+      continue;
     }
-    bool scene = false;
-    if (empties >= 2) { scene = true; empties -= 2; }
-    for (size_t k = 0; k < empties; ++k) m.paras_.push_back({});
-    m.paras_.push_back({lines[i], scene});
-    ++i;
+    m.paras_.push_back({line, scene});
+    scene = false;
   }
+  if (scene || m.paras_.empty()) m.paras_.push_back({U"", scene});
   m.cp_ = static_cast<int>(m.paras_.size()) - 1;
   m.co_ = static_cast<int>(m.paras_.back().text.size());
   return m;

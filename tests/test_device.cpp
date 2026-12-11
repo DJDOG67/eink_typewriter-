@@ -33,3 +33,26 @@ TEST_CASE("resume_loads_latest_manuscript_without_ringing") {
   Rig r; r.storage.latest = "가\n나"; r.dev.start(); r.dev.toggleSheet();
   CHECK(r.bell.tones.empty()); r.dev.toggleSheet(); CHECK(r.storage.saves == 0);
 }
+
+TEST_CASE("failed_save_is_retried_and_reported") {
+  Rig r; r.dev.start(); r.dev.toggleSheet(); r.dev.key('r'); r.dev.key('k');
+  r.storage.failNext = 1; r.dev.toggleSheet();
+  CHECK(r.storage.saves == 0); CHECK(r.dev.status().saveFailed);
+  r.dev.toggleSheet(); r.dev.toggleSheet();
+  CHECK(r.storage.saves == 1); CHECK(r.storage.lastText == "가"); CHECK_FALSE(r.dev.status().saveFailed);
+}
+TEST_CASE("archive_double_lever_changes_nothing") {
+  Rig r; r.dev.start(); r.dev.toggleSheet(); r.dev.key('r'); r.dev.key('k');
+  r.dev.leverDown(); r.dev.leverUp(); r.clock.ms += 3000; r.dev.key('s'); r.dev.key('k');
+  r.dev.setMode(Mode::Archive); const int saved = r.storage.saves;
+  r.dev.leverDown(); r.dev.leverUp(); r.clock.ms += 100; r.dev.leverDown(); r.dev.leverUp();
+  r.dev.toggleSheet();
+  CHECK(r.storage.saves == saved); CHECK(r.storage.lastText == "가\n나");
+}
+TEST_CASE("autosave_after_idle") {
+  Rig r; r.dev.start(); r.dev.toggleSheet(); r.dev.key('r'); r.dev.key('k');
+  r.clock.ms += 59000; r.dev.tick(); CHECK(r.storage.saves == 0);
+  r.clock.ms += 2000; r.dev.tick(); CHECK(r.storage.saves == 1); CHECK(r.storage.lastText == "가");
+  CHECK(r.dev.status().on);
+  r.clock.ms += 120000; r.dev.tick(); CHECK(r.storage.saves == 1);
+}

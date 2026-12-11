@@ -62,6 +62,8 @@ void Device::draw() {
 }
 
 void Device::afterEdit() {
+  autosavePending_ = true;
+  lastEditMs_ = clock_.nowMs();
   relayout();
   const auto tones = tally_.update(static_cast<int>(layout_.pages.size()), layout_.totalRows);
   for (BellTone t : tones) bell_.ring(t, cover_);
@@ -74,13 +76,21 @@ void Device::saveState() {
                      ",\"odo\":" + std::to_string(tally_.odo()) + "}");
 }
 
+bool Device::saveText(const std::string& text) {
+  if (text == lastSaved_) return true;
+  if (storage_.saveVersion(clock_.today(), text) < 1) {
+    saveFailed_ = true;  // lastSaved_를 바꾸지 않으므로 다음 저장 때 다시 시도한다
+    return false;
+  }
+  lastSaved_ = text;
+  saveFailed_ = false;
+  return true;
+}
+
 void Device::save() {
   ms_.commitComposing();
-  const std::string text = ms_.toFileText();
-  if (text != lastSaved_) {
-    storage_.saveVersion(clock_.today(), text);
-    lastSaved_ = text;
-  }
+  saveText(ms_.toFileText());
+  autosavePending_ = false;
   saveState();
 }
 
@@ -127,7 +137,16 @@ void Device::leverUp() {
 
 void Device::tick() {
   if (!on_) return;
-  handle(lever_.tick(clock_.nowMs()));
+  const uint64_t now = clock_.nowMs();
+  handle(lever_.tick(now));
+  if (on_ && autosavePending_ && now - lastEditMs_ >= config_.autosaveIdleMs) {
+    // 조합 중인 글자는 건드리지 않고 사본에서 확정해 저장한다
+    Manuscript copy = ms_;
+    copy.commitComposing();
+    if (saveText(copy.toFileText())) autosavePending_ = false;
+    else lastEditMs_ = now;  // 실패하면 한 주기 뒤 다시
+    saveState();
+  }
 }
 
 void Device::handle(LeverAction a) {
@@ -186,6 +205,7 @@ hal::DeviceStatus Device::status() const {
   s.bellCovered = cover_;
   s.leverDown = leverDown_;
   s.hangul = ms_.hangul();
+  s.saveFailed = saveFailed_;
   return s;
 }
 

@@ -1,5 +1,6 @@
 #include "platform/pc/sdl_bell.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 

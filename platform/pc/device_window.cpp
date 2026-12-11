@@ -14,7 +14,7 @@ constexpr int kLabel = 18, kDigit = 30;
 
 bool same(const hal::DeviceStatus& a, const hal::DeviceStatus& b) {
   return a.mode == b.mode && a.sheetIn == b.sheetIn && a.on == b.on && a.bellCovered == b.bellCovered &&
-         a.leverDown == b.leverDown && a.hangul == b.hangul;
+         a.leverDown == b.leverDown && a.hangul == b.hangul && a.saveFailed == b.saveFailed;
 }
 }  // namespace
 
@@ -83,6 +83,10 @@ void DevicePanel::render(const hal::DeviceStatus& s) {
   row(U"화면 판", {{U"꽂힘", s.sheetIn}, {U"빠짐", !s.sheetIn}});
   row(U"입력", {{U"한", s.hangul}, {U"영", !s.hangul}});
 
+  if (s.saveFailed) {
+    canvas_.fill(20, kH - 30, kW - 40, 24, kRed);
+    canvas_.text(font_, U"저장 실패 — 폴더 쓰기 권한을 확인하세요", 28, kH - 12, 15, kBox);
+  }
   // 전원 등과 벨 표시
   canvas_.fill(kW - 40, 16, 16, 16, s.on ? kRed : kDim);
   if (flashing_) {

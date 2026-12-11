@@ -89,6 +89,7 @@ FwConfig parseFwConfig(const std::string& text) {
   get("counterRestMs", 0, 1000, &c.counterRestMs);
   get("solenoidGapMs", 0, 1000, &c.solenoidGapMs);
   get("grayRedrawIdleMs", 0, 60000, &c.grayRedrawIdleMs);
+  get("reversePixels", 0, 1, &c.reversePixels);
   return c;
 }
 

@@ -14,6 +14,7 @@ struct FwConfig {
   int counterRestMs = 70;
   int solenoidGapMs = 40;
   int grayRedrawIdleMs = 2000;
+  int reversePixels = 0;  // 실물 화면에서 4픽셀 묶음이 뒤집혀 보이면 1
 };
 FwConfig parseFwConfig(const std::string& text);
 

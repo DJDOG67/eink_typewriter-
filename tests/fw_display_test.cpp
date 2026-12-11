@@ -86,6 +86,17 @@ TEST_CASE("idle_tick_restores_gray") {
   CHECK(r.dev.shows[0].mode == it8951::kModeGc16);
   CHECK(r.dev.shows[0].w == 1680);
 }
+TEST_CASE("redraw_all_after_reinit") {
+  Rig r;
+  r.page.cells[0][1].text = U"가";
+  r.show(CellPos{0, 0, 2});
+  r.dev.shows.clear();
+  r.disp.setOnline(true);
+  r.disp.redrawAll();
+  REQUIRE(r.dev.shows.size() == 1);
+  CHECK(r.dev.shows[0].w == 1872);
+  CHECK(dark(r.fb, 136 + 80, 102) > 100);
+}
 TEST_CASE("offline_writes_no_spi") {
   Rig r;
   r.disp.setOnline(false);

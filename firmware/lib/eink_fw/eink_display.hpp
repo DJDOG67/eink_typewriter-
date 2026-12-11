@@ -22,6 +22,8 @@ class EinkDisplay : public hal::Display {
   bool online() const { return online_; }
   // 꽂혀서 초기화가 끝나면 true. 다음 그림은 전체 갱신.
   void setOnline(bool on);
+  // 지금 원고를 처음부터 다시 그려 전체 갱신 (다시 꽂힌 뒤 등)
+  void redrawAll();
 
  private:
   It8951& drv_;

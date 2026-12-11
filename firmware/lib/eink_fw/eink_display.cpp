@@ -48,6 +48,15 @@ void EinkDisplay::showPage(const hal::PageView& view) {
   apply(ops);
 }
 
+void EinkDisplay::redrawAll() {
+  drawPage(fb_, font_, shown_, cur_, showCur_);
+  if (online_) {
+    first_ = false;
+    fullPending_ = false;
+  }
+  apply(policy_.onShow(shown_, shown_, cur_, cur_, true, nowMs_));
+}
+
 void EinkDisplay::tick(uint32_t nowMs) {
   nowMs_ = nowMs;
   apply(policy_.onTick(nowMs));

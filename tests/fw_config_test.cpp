@@ -15,6 +15,9 @@ TEST_CASE("config_reads_values") {
   CHECK(c.dailyGoal == 12);
   CHECK(c.vcom == -1530);
   CHECK(c.counterPulseMs == 45);
+  CHECK(c.reversePixels == 0);
+  CHECK(parseFwConfig("reversePixels=1").reversePixels == 1);
+  CHECK(parseFwConfig("reversePixels=7").reversePixels == 0);
   CHECK(c.grayRedrawIdleMs == 2000);
 }
 TEST_CASE("hwstate_roundtrip") {

@@ -1,4 +1,5 @@
 build/
+build_*/
 manuscripts/
 state.json
 window.ini

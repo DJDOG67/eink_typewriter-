@@ -34,3 +34,53 @@ if(MSVC)
   target_compile_options(eink_tests PRIVATE /utf-8)
 endif()
 add_test(NAME eink_tests COMMAND eink_tests)
+
+# ---------------------------------------------------------------- PC 시뮬레이터
+if(EINK_BUILD_PC)
+  set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+  set(SDL_STATIC ON CACHE BOOL "" FORCE)
+  set(SDL_TEST OFF CACHE BOOL "" FORCE)
+  set(SDL2_DISABLE_INSTALL ON CACHE BOOL "" FORCE)
+  FetchContent_Declare(SDL2
+    GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
+    GIT_TAG release-2.30.9
+    GIT_SHALLOW TRUE)
+  FetchContent_MakeAvailable(SDL2)
+
+  # 본명조(Source Han Serif KR, SIL OFL 1.1) — 빌드할 때 내려받고 저장소에는 넣지 않는다
+  set(EINK_FONT_BASE https://raw.githubusercontent.com/adobe-fonts/source-han-serif/release)
+  set(EINK_FONT_DIR ${CMAKE_SOURCE_DIR}/fonts)
+  foreach(pair "SubsetOTF/KR/SourceHanSerifKR-Regular.otf|SourceHanSerifKR-Regular.otf" "LICENSE.txt|LICENSE.txt")
+    string(REPLACE "|" ";" pair_list "${pair}")
+    list(GET pair_list 0 remote)
+    list(GET pair_list 1 local)
+    if(NOT EXISTS ${EINK_FONT_DIR}/${local})
+      message(STATUS "Downloading ${remote}")
+      file(DOWNLOAD ${EINK_FONT_BASE}/${remote} ${EINK_FONT_DIR}/${local}.part STATUS dl_status)
+      list(GET dl_status 0 dl_code)
+      if(dl_code EQUAL 0)
+        file(RENAME ${EINK_FONT_DIR}/${local}.part ${EINK_FONT_DIR}/${local})
+      else()
+        file(REMOVE ${EINK_FONT_DIR}/${local}.part)
+        message(WARNING "Font download failed (${dl_status}). Put ${local} into fonts/ by hand.")
+      endif()
+    endif()
+  endforeach()
+
+  file(GLOB EINK_PC_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/platform/pc/*.cpp)
+  add_executable(eink_sim WIN32 ${EINK_PC_SOURCES})
+  target_include_directories(eink_sim PRIVATE ${CMAKE_SOURCE_DIR})
+  if(TARGET SDL2::SDL2main)
+    target_link_libraries(eink_sim PRIVATE SDL2::SDL2main)
+  endif()
+  target_link_libraries(eink_sim PRIVATE eink_core SDL2::SDL2-static)
+  if(MSVC)
+    target_compile_options(eink_sim PRIVATE /W4 /utf-8)
+  else()
+    target_compile_options(eink_sim PRIVATE -Wall -Wextra)
+  endif()
+  add_custom_command(TARGET eink_sim POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:eink_sim>/fonts
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${EINK_FONT_DIR}/SourceHanSerifKR-Regular.otf $<TARGET_FILE_DIR:eink_sim>/fonts/
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${EINK_FONT_DIR}/LICENSE.txt $<TARGET_FILE_DIR:eink_sim>/fonts/)
+endif()

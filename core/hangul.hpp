@@ -16,6 +16,7 @@ class Dubeolsik {
   Output backspace();
   Output flush();
   bool composing() const;
+  char32_t composingChar() const { return current(); }  // 조합 중인 글자 (없으면 0)
   bool lastBackspaceConsumed() const { return lastBackspaceConsumed_; }
 
  private:

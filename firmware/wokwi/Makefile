@@ -1,6 +1,6 @@
 # Wokwi 가짜 칩 빌드 (clang + wasi-libc). 결과물 .wasm 은 저장소에 함께 넣는다.
 #   Ubuntu: apt install clang lld wasi-libc
-CC      ?= clang
+CC      = clang
 SYSROOT ?= /usr
 CFLAGS  = --target=wasm32-unknown-wasi -std=c11 --sysroot=$(SYSROOT) -isystem $(SYSROOT)/include/wasm32-wasi \
           -L$(SYSROOT)/lib/wasm32-wasi -nostartfiles -Wl,--import-memory -Wl,--export-table -Wl,--no-entry \
